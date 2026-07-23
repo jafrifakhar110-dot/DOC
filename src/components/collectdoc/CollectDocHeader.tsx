@@ -1,9 +1,8 @@
 import React from 'react';
-import { ShieldCheck, Plus, Sparkles, FileText, Clock, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { ShieldCheck, Plus, FileText, Clock, AlertTriangle } from 'lucide-react';
 
 interface CollectDocHeaderProps {
   onOpenNewRequest: () => void;
-  onOpenMarketResearch: () => void;
   totalActive: number;
   totalOverdue: number;
   totalPendingDocs: number;
@@ -11,7 +10,6 @@ interface CollectDocHeaderProps {
 
 export const CollectDocHeader: React.FC<CollectDocHeaderProps> = ({
   onOpenNewRequest,
-  onOpenMarketResearch,
   totalActive,
   totalOverdue,
   totalPendingDocs,
@@ -61,16 +59,6 @@ export const CollectDocHeader: React.FC<CollectDocHeaderProps> = ({
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2.5">
-          <button
-            id="btn-switch-to-research"
-            onClick={onOpenMarketResearch}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all border border-slate-700/80 cursor-pointer"
-            title="View Reddit Research & Pain Point Explorer"
-          >
-            <ArrowLeft className="w-4 h-4 text-orange-400" />
-            <span className="hidden sm:inline">Reddit Research</span>
-          </button>
-
           <button
             id="btn-new-client-intake"
             onClick={onOpenNewRequest}

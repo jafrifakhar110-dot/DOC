@@ -25,10 +25,10 @@ import {
 } from 'lucide-react';
 
 interface CollectDocAppProps {
-  onOpenMarketResearch: () => void;
+  onOpenMarketResearch?: () => void;
 }
 
-export const CollectDocApp: React.FC<CollectDocAppProps> = ({ onOpenMarketResearch }) => {
+export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
   const [intakes, setIntakes] = useState<ClientIntake[]>(initialClientIntakes);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'in_progress' | 'completed'>('all');
@@ -140,7 +140,6 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = ({ onOpenMarketResear
       {/* Header Bar */}
       <CollectDocHeader
         onOpenNewRequest={() => setShowNewRequestModal(true)}
-        onOpenMarketResearch={onOpenMarketResearch}
         totalActive={totalActive}
         totalOverdue={totalOverdue}
         totalPendingDocs={totalPendingDocs}
