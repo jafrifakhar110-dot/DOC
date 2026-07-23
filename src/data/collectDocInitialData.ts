@@ -203,6 +203,72 @@ export const initialClientIntakes: ClientIntake[] = [
   }
 ];
 
+export const defaultUserAccount = {
+  id: 'user-001',
+  name: 'Sarah Jenkins, CPA',
+  email: 's.jenkins@apextax.com',
+  role: 'firm_admin' as const,
+  firmName: 'Apex Tax & Financial Advisory',
+  planTier: 'professional' as const,
+  trialDaysLeft: 14,
+  docScansUsed: 42,
+  docScansLimit: 500,
+};
+
+export const subscriptionPlans = [
+  {
+    id: 'plan-starter',
+    name: 'Starter Firm',
+    priceMonthly: 49,
+    priceAnnual: 39,
+    documentScansPerMonth: 100,
+    activeIntakesLimit: 15,
+    features: [
+      'Up to 15 Active Client Document Intakes',
+      'Automated Email Reminders (Auto-Chaser)',
+      '100 AI OCR Document Inspections / mo',
+      'Standard Client Portal Link',
+      'Google Drive & Dropbox Storage Sync',
+      'Email Support',
+    ],
+  },
+  {
+    id: 'plan-pro',
+    name: 'Professional CPA',
+    priceMonthly: 119,
+    priceAnnual: 99,
+    documentScansPerMonth: 500,
+    activeIntakesLimit: 100,
+    recommended: true,
+    features: [
+      'Up to 100 Active Client Intakes',
+      'Multi-Channel Auto-Chaser (Email + WhatsApp + SMS)',
+      '500 AI OCR Document Inspections / mo',
+      'Custom White-Label Portal Domain & Firm Logo',
+      'Real-Time QuickBooks & Xero Sync',
+      'Automated Document Escalation Sequence',
+      'Priority 24/7 VIP Support',
+    ],
+  },
+  {
+    id: 'plan-enterprise',
+    name: 'Enterprise Advisory',
+    priceMonthly: 299,
+    priceAnnual: 249,
+    documentScansPerMonth: 2500,
+    activeIntakesLimit: 1000,
+    features: [
+      'Unlimited Active Client Intakes',
+      'Dedicated Custom SMTP & WhatsApp API Channel',
+      '2,500 AI OCR Document Inspections / mo',
+      'Multi-Staff Role & Permissions Control',
+      'Custom API & Zapier Webhook Integrations',
+      'Dedicated Customer Success Manager & SLA',
+      'SOC2 Type II & HIPAA Compliance Documentation',
+    ],
+  },
+];
+
 export const defaultAppSettings = {
   // Auto-Chaser Engine Settings
   autoChasingEnabled: true,

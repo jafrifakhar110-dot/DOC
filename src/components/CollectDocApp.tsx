@@ -6,8 +6,11 @@ import { ChasingSequenceModal } from './collectdoc/ChasingSequenceModal';
 import { DocVerificationModal } from './collectdoc/DocVerificationModal';
 import { DocPreviewModal } from './collectdoc/DocPreviewModal';
 import { SettingsModal } from './collectdoc/SettingsModal';
-import { initialClientIntakes, defaultAppSettings } from '../data/collectDocInitialData';
-import { ClientIntake, DocumentItem, AppSettings } from '../types';
+import { LandingPage } from './collectdoc/LandingPage';
+import { AuthModal } from './collectdoc/AuthModal';
+import { SubscriptionModal } from './collectdoc/SubscriptionModal';
+import { initialClientIntakes, defaultAppSettings, defaultUserAccount } from '../data/collectDocInitialData';
+import { ClientIntake, DocumentItem, AppSettings, UserAccount } from '../types';
 import {
   FileText,
   Clock,
@@ -28,7 +31,10 @@ import {
   UploadCloud,
   X,
   Settings,
+  ArrowLeft,
 } from 'lucide-react';
+
+import { subscribeToIntakes, saveIntakeToFirestore, saveSettingsToFirestore, saveUserAccount, loadSettingsFromFirestore } from '../lib/firebaseService';
 
 interface CollectDocAppProps {
   onOpenMarketResearch?: () => void;
@@ -37,17 +43,41 @@ interface CollectDocAppProps {
 export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
   const [intakes, setIntakes] = useState<ClientIntake[]>(initialClientIntakes);
   const [appSettings, setAppSettings] = useState<AppSettings>(defaultAppSettings);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(defaultUserAccount);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'in_progress' | 'completed'>('all');
+
+  // Real-time Firebase Firestore Sync
+  React.useEffect(() => {
+    if (!currentUser || currentUser.role === 'client') return;
+
+    // Load initial settings from Firestore if available
+    loadSettingsFromFirestore(currentUser.id).then((saved) => {
+      if (saved) setAppSettings(saved);
+    });
+
+    // Subscribe to Firestore Intakes
+    const unsubscribe = subscribeToIntakes(currentUser.id, (realtimeIntakes) => {
+      if (realtimeIntakes && realtimeIntakes.length > 0) {
+        setIntakes(realtimeIntakes);
+      }
+    });
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, [currentUser?.id]);
 
   // Modal States
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'register' | 'client_pin' | null>(null);
+
   const [activePortalIntake, setActivePortalIntake] = useState<ClientIntake | null>(null);
   const [activeChasingIntake, setActiveChasingIntake] = useState<ClientIntake | null>(null);
   const [activeVerifyDoc, setActiveVerifyDoc] = useState<{ intake: ClientIntake; doc: DocumentItem } | null>(null);
   const [previewDocData, setPreviewDocData] = useState<{ intake: ClientIntake; doc: DocumentItem } | null>(null);
-
 
   // Add Document Requirement Modal State
   const [addDocIntakeId, setAddDocIntakeId] = useState<string | null>(null);
@@ -91,17 +121,19 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
   const handleAddNewIntake = (newIntake: ClientIntake) => {
     setIntakes((prev) => [newIntake, ...prev]);
     setShowNewRequestModal(false);
+    saveIntakeToFirestore(newIntake);
   };
 
   const handleUpdateIntake = (updatedIntake: ClientIntake) => {
     setIntakes((prev) => prev.map((i) => (i.id === updatedIntake.id ? updatedIntake : i)));
+    saveIntakeToFirestore(updatedIntake);
   };
 
   const handleSendChaseNow = (intakeId: string, customMessage: string) => {
     setIntakes((prev) =>
       prev.map((i) => {
         if (i.id === intakeId) {
-          return {
+          const updated = {
             ...i,
             chasingSchedule: {
               ...i.chasingSchedule,
@@ -109,6 +141,8 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
               lastChasedAt: 'Just now (Manual Chase Triggered)',
             },
           };
+          saveIntakeToFirestore(updated);
+          return updated;
         }
         return i;
       })
@@ -143,11 +177,13 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
           else if (hasFlagged || item.status === 'overdue') newIntakeStatus = 'overdue';
           else newIntakeStatus = 'in_progress';
 
-          return {
+          const updatedIntake = {
             ...item,
             status: newIntakeStatus,
             documents: updatedDocs,
           };
+          saveIntakeToFirestore(updatedIntake);
+          return updatedIntake;
         }
         return item;
       })
@@ -169,10 +205,12 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
     setIntakes((prev) =>
       prev.map((i) => {
         if (i.id === addDocIntakeId) {
-          return {
+          const updated = {
             ...i,
             documents: [...i.documents, newDoc],
           };
+          saveIntakeToFirestore(updated);
+          return updated;
         }
         return i;
       })
@@ -210,16 +248,93 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
           });
 
           const allVerified = updatedDocs.every((d) => d.status === 'verified');
-          return {
+          const updatedIntake = {
             ...item,
-            status: allVerified ? 'completed' : 'in_progress',
+            status: allVerified ? ('completed' as const) : ('in_progress' as const),
             documents: updatedDocs,
           };
+          saveIntakeToFirestore(updatedIntake);
+          return updatedIntake;
         }
         return item;
       })
     );
   };
+
+  // If no user logged in, render SaaS Landing Page
+  if (!currentUser) {
+    return (
+      <>
+        <LandingPage
+          onOpenAuth={(mode) => setAuthModalMode(mode || 'signin')}
+          onEnterDemoApp={(role) => {
+            if (role === 'client') {
+              setCurrentUser({
+                id: 'user-demo-client',
+                name: 'Client Guest',
+                email: 'client@company.com',
+                role: 'client',
+                firmName: 'Client Intake Portal',
+                planTier: 'free_trial',
+                trialDaysLeft: 30,
+                docScansUsed: 0,
+                docScansLimit: 10,
+              });
+            } else {
+              setCurrentUser(defaultUserAccount);
+            }
+          }}
+        />
+        {authModalMode && (
+          <AuthModal
+            initialMode={authModalMode}
+            onClose={() => setAuthModalMode(null)}
+            onSuccess={(user) => {
+              setCurrentUser(user);
+              setAuthModalMode(null);
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
+  // If user role is 'client', render Client Portal View directly (like iLovePDF client tools)
+  if (currentUser.role === 'client') {
+    const activeIntake = activePortalIntake || intakes[0];
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+        <div className="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-orange-500/10 text-orange-400 font-bold border border-orange-500/20">Client Upload Gateway</span>
+            <span className="text-slate-400">Uploading files for <strong className="text-white">{activeIntake.companyName}</strong></span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setCurrentUser(defaultUserAccount)}
+              className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-orange-400 font-semibold cursor-pointer border border-slate-700"
+            >
+              Switch to CPA Firm Admin View
+            </button>
+            <button
+              onClick={() => setCurrentUser(null)}
+              className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1">
+          <ClientPortalView
+            intake={activeIntake}
+            onClose={() => setCurrentUser(defaultUserAccount)}
+            onFileUpload={(docId, file) => handleDashboardFileUpload(activeIntake.id, docId, file)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
@@ -228,6 +343,9 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
       <CollectDocHeader
         onOpenNewRequest={() => setShowNewRequestModal(true)}
         onOpenSettings={() => setShowSettingsModal(true)}
+        onOpenSubscription={() => setShowSubscriptionModal(true)}
+        onSignOut={() => setCurrentUser(null)}
+        currentUser={currentUser}
         totalActive={totalActive}
         totalOverdue={totalOverdue}
         totalPendingDocs={totalPendingDocs}
@@ -608,7 +726,40 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
         <SettingsModal
           settings={appSettings}
           onClose={() => setShowSettingsModal(false)}
-          onSave={(updated) => setAppSettings(updated)}
+          onSave={(updated) => {
+            setAppSettings(updated);
+            if (currentUser) {
+              saveSettingsToFirestore(currentUser.id, updated);
+            }
+          }}
+        />
+      )}
+
+      {showSubscriptionModal && currentUser && (
+        <SubscriptionModal
+          user={currentUser}
+          onClose={() => setShowSubscriptionModal(false)}
+          onUpgradePlan={(planId) => {
+            const tierName = planId.replace('plan-', '') as any;
+            const updatedUser = {
+              ...currentUser,
+              planTier: tierName,
+              docScansLimit: tierName === 'starter' ? 100 : tierName === 'pro' || tierName === 'professional' ? 500 : 2500,
+            };
+            setCurrentUser(updatedUser);
+            saveUserAccount(updatedUser);
+          }}
+        />
+      )}
+
+      {authModalMode && (
+        <AuthModal
+          initialMode={authModalMode}
+          onClose={() => setAuthModalMode(null)}
+          onSuccess={(user) => {
+            setCurrentUser(user);
+            setAuthModalMode(null);
+          }}
         />
       )}
 

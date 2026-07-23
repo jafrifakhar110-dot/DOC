@@ -125,6 +125,29 @@ export interface ClientIntake {
   portalAccessKey: string;
 }
 
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: 'firm_admin' | 'staff' | 'client';
+  firmName: string;
+  planTier: 'free_trial' | 'professional' | 'enterprise';
+  trialDaysLeft: number;
+  docScansUsed: number;
+  docScansLimit: number;
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  priceMonthly: number;
+  priceAnnual: number;
+  documentScansPerMonth: number;
+  activeIntakesLimit: number;
+  features: string[];
+  recommended?: boolean;
+}
+
 export interface AppSettings {
   // Auto-Chaser Engine Settings
   autoChasingEnabled: boolean;

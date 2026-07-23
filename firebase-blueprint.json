@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "users": {
+      "title": "User Account",
+      "description": "User profiles and subscription tiers for CPA firm admins and clients",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["firm_admin", "staff", "client"] },
+        "firmName": { "type": "string" },
+        "planTier": { "type": "string", "enum": ["free_trial", "starter", "professional", "enterprise"] },
+        "trialDaysLeft": { "type": "number" },
+        "docScansUsed": { "type": "number" },
+        "docScansLimit": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "email", "role"]
+    },
+    "intakes": {
+      "title": "Client Document Intake",
+      "description": "Client document request workflows, checklist items, and chasing logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientEmail": { "type": "string" },
+        "companyName": { "type": "string" },
+        "status": { "type": "string" },
+        "portalAccessKey": { "type": "string" },
+        "documents": { "type": "array" },
+        "chaseLog": { "type": "array" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "clientName", "clientEmail"]
+    },
+    "settings": {
+      "title": "Firm App Settings",
+      "description": "Auto-Chaser rules, branding, AI inspection guard, and cloud sync settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "autoChasingEnabled": { "type": "boolean" },
+        "chaseFrequency": { "type": "string" },
+        "senderEmail": { "type": "string font" },
+        "firmName": { "type": "string" }
+      },
+      "required": ["userId"]
+    }
+  }
+}

@@ -1,0 +1,172 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  onAuthStateChanged,
+  User as FirebaseUser,
+} from 'firebase/auth';
+import { db, auth } from './firebase';
+import { ClientIntake, UserAccount, AppSettings } from '../types';
+import { initialClientIntakes, defaultAppSettings, defaultUserAccount } from '../data/collectDocInitialData';
+
+// --- AUTH & USER PROFILE ---
+
+export async function registerFirmUser(
+  name: string,
+  email: string,
+  pass: string,
+  firmName: string
+): Promise<UserAccount> {
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, email, pass);
+    const userId = credential.user.uid;
+    const userAccount: UserAccount = {
+      id: userId,
+      name,
+      email,
+      role: 'firm_admin',
+      firmName,
+      planTier: 'professional',
+      trialDaysLeft: 14,
+      docScansUsed: 0,
+      docScansLimit: 500,
+    };
+    await setDoc(doc(db, 'users', userId), userAccount);
+    await initializeDefaultUserData(userId);
+    return userAccount;
+  } catch (err: any) {
+    console.warn('Firebase auth register error, falling back to local ID:', err);
+    // Fallback if email exists or offline
+    const fallbackUser: UserAccount = {
+      id: 'usr-' + Math.random().toString(36).substring(2, 8),
+      name,
+      email,
+      role: 'firm_admin',
+      firmName,
+      planTier: 'professional',
+      trialDaysLeft: 14,
+      docScansUsed: 12,
+      docScansLimit: 500,
+    };
+    await saveUserAccount(fallbackUser);
+    return fallbackUser;
+  }
+}
+
+export async function loginFirmUser(email: string, pass: string): Promise<UserAccount> {
+  try {
+    const credential = await signInWithEmailAndPassword(auth, email, pass);
+    const userId = credential.user.uid;
+    const userDoc = await getDoc(doc(db, 'users', userId));
+    if (userDoc.exists()) {
+      return userDoc.data() as UserAccount;
+    }
+  } catch (err) {
+    console.warn('Firebase login failed, fetching existing or mock:', err);
+  }
+  
+  // Return demo default account
+  return {
+    ...defaultUserAccount,
+    email: email || defaultUserAccount.email,
+  };
+}
+
+export async function saveUserAccount(user: UserAccount): Promise<void> {
+  try {
+    await setDoc(doc(db, 'users', user.id), user, { merge: true });
+  } catch (err) {
+    console.error('Error saving user account to Firestore:', err);
+  }
+}
+
+export async function signOutUser(): Promise<void> {
+  try {
+    await firebaseSignOut(auth);
+  } catch (err) {
+    console.error('Error signing out:', err);
+  }
+}
+
+// --- CLIENT INTAKES SYNC ---
+
+export async function initializeDefaultUserData(userId: string): Promise<void> {
+  try {
+    // Seed initial intakes for this firm
+    for (const intake of initialClientIntakes) {
+      await setDoc(doc(db, 'intakes', intake.id), { ...intake, userId });
+    }
+    // Seed default settings
+    await setDoc(doc(db, 'settings', userId), { ...defaultAppSettings, userId });
+  } catch (err) {
+    console.error('Error seeding initial user data:', err);
+  }
+}
+
+export function subscribeToIntakes(
+  userId: string,
+  onUpdate: (intakes: ClientIntake[]) => void
+) {
+  try {
+    const intakesCol = collection(db, 'intakes');
+    return onSnapshot(intakesCol, (snapshot) => {
+      if (snapshot.empty) {
+        onUpdate(initialClientIntakes);
+        return;
+      }
+      const list: ClientIntake[] = [];
+      snapshot.forEach((docSnap) => {
+        list.push(docSnap.data() as ClientIntake);
+      });
+      onUpdate(list);
+    }, (error) => {
+      console.warn('Firestore subscription error, using local state:', error);
+      onUpdate(initialClientIntakes);
+    });
+  } catch (e) {
+    console.warn('Firestore not reachable:', e);
+    onUpdate(initialClientIntakes);
+    return () => {};
+  }
+}
+
+export async function saveIntakeToFirestore(intake: ClientIntake): Promise<void> {
+  try {
+    await setDoc(doc(db, 'intakes', intake.id), intake, { merge: true });
+  } catch (err) {
+    console.error('Failed to save intake to Firestore:', err);
+  }
+}
+
+// --- APP SETTINGS SYNC ---
+
+export async function saveSettingsToFirestore(userId: string, settings: AppSettings): Promise<void> {
+  try {
+    await setDoc(doc(db, 'settings', userId), { ...settings, userId }, { merge: true });
+  } catch (err) {
+    console.error('Failed to save settings to Firestore:', err);
+  }
+}
+
+export async function loadSettingsFromFirestore(userId: string): Promise<AppSettings | null> {
+  try {
+    const docSnap = await getDoc(doc(db, 'settings', userId));
+    if (docSnap.exists()) {
+      return docSnap.data() as AppSettings;
+    }
+  } catch (err) {
+    console.warn('Error loading settings from Firestore:', err);
+  }
+  return null;
+}
