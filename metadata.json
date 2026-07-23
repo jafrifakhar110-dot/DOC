@@ -1,0 +1,6 @@
+{
+  "name": "CollectDoc AI - Automated Client Document Intake & Chasing Engine",
+  "description": "Automated document collection and chasing SaaS for accounting, legal, and agency firms. Features multi-channel reminders, 256-bit secure client intake portal, and AI document OCR verification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
