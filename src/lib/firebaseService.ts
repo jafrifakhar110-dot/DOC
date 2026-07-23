@@ -15,6 +15,7 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   onAuthStateChanged,
+  sendEmailVerification,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { db, auth } from './firebase';
@@ -38,13 +39,22 @@ export async function registerFirmUser(
       email,
       role: 'firm_admin',
       firmName,
-      planTier: 'professional',
-      trialDaysLeft: 14,
+      planTier: 'free_trial',
+      trialDaysLeft: 7,
       docScansUsed: 0,
-      docScansLimit: 500,
+      docScansLimit: 100,
     };
     await setDoc(doc(db, 'users', userId), userAccount);
     await initializeDefaultUserData(userId);
+
+    try {
+      if (credential.user) {
+        await sendEmailVerification(credential.user);
+      }
+    } catch (e) {
+      console.warn('Could not send verification email automatically:', e);
+    }
+
     return userAccount;
   } catch (err: any) {
     console.warn('Firebase auth register error, falling back to local ID:', err);
@@ -55,13 +65,26 @@ export async function registerFirmUser(
       email,
       role: 'firm_admin',
       firmName,
-      planTier: 'professional',
-      trialDaysLeft: 14,
+      planTier: 'free_trial',
+      trialDaysLeft: 7,
       docScansUsed: 0,
-      docScansLimit: 500,
+      docScansLimit: 100,
     };
     await saveUserAccount(fallbackUser);
     return fallbackUser;
+  }
+}
+
+export async function triggerVerificationEmail(): Promise<boolean> {
+  try {
+    if (auth.currentUser) {
+      await sendEmailVerification(auth.currentUser);
+      return true;
+    }
+    return false;
+  } catch (err) {
+    console.warn('Failed sending verification email:', err);
+    return false;
   }
 }
 

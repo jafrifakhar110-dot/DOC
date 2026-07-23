@@ -18,6 +18,16 @@ import {
   Building2,
   MessageSquare,
   Check,
+  X,
+  Server,
+  FileCheck,
+  Cpu,
+  Mail,
+  Send,
+  Database,
+  Eye,
+  Shield,
+  FileCode,
 } from 'lucide-react';
 import { subscriptionPlans } from '../../data/collectDocInitialData';
 
@@ -32,6 +42,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 }) => {
   const [clientPinInput, setClientPinInput] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
+  const [infoModal, setInfoModal] = useState<'how_it_works' | 'security' | null>(null);
 
   const handleClientPinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,7 +66,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           onClick={() => onOpenAuth('register')}
           className="ml-2 underline font-bold hover:text-orange-100 cursor-pointer"
         >
-          Try 14 Days Free →
+          Try 7 Days Free →
         </button>
       </div>
 
@@ -78,9 +89,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Center Links */}
           <nav className="hidden md:flex items-center gap-8 text-xs font-semibold text-slate-300">
             <a href="#features" className="hover:text-orange-400 transition-colors">Features</a>
-            <a href="#how-it-works" className="hover:text-orange-400 transition-colors">How It Works</a>
+            <button onClick={() => setInfoModal('how_it_works')} className="hover:text-orange-400 transition-colors cursor-pointer">
+              How It Works
+            </button>
             <a href="#pricing" className="hover:text-orange-400 transition-colors">Pricing Plans</a>
-            <a href="#security" className="hover:text-orange-400 transition-colors">Security & Compliance</a>
+            <button onClick={() => setInfoModal('security')} className="hover:text-orange-400 transition-colors cursor-pointer">
+              Security & Compliance
+            </button>
           </nav>
 
           {/* Right Action Buttons */}
@@ -97,7 +112,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={() => onOpenAuth('register')}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white shadow-lg shadow-orange-600/20 transition-all cursor-pointer flex items-center gap-1.5"
             >
-              <span>Start Free Trial</span>
+              <span>Start 7-Day Free Trial</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -215,6 +230,102 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
+      {/* How It Works Section */}
+      <section id="how-it-works" className="py-20 bg-slate-900/40 border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-14">
+            <span className="text-xs font-bold text-orange-400 uppercase tracking-widest">Simple 4-Step Process</span>
+            <h2 className="text-3xl font-extrabold text-white mt-2">How CollectDoc AI Works</h2>
+            <p className="text-xs text-slate-400 mt-2">From request creation to AI-verified document intake in minutes.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 relative">
+              <div className="w-8 h-8 rounded-lg bg-orange-500/10 border border-orange-500/20 text-orange-400 font-black text-sm flex items-center justify-center">
+                1
+              </div>
+              <h3 className="text-sm font-bold text-white">Create Intake Checklist</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Select a pre-built CPA template or create a custom list of required documents for your client.
+              </p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 relative">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 font-black text-sm flex items-center justify-center">
+                2
+              </div>
+              <h3 className="text-sm font-bold text-white">Share Portal Link</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Send your client a white-labeled intake link or 6-digit portal PIN code. Zero login or app install needed.
+              </p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 relative">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black text-sm flex items-center justify-center">
+                3
+              </div>
+              <h3 className="text-sm font-bold text-white">Automated Auto-Chaser</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                CollectDoc automatically nudges clients via Email, WhatsApp & SMS until all files are uploaded.
+              </p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 relative">
+              <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400 font-black text-sm flex items-center justify-center">
+                4
+              </div>
+              <h3 className="text-sm font-bold text-white">AI OCR Guard Verification</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Uploaded PDFs and images are instantly inspected for completeness, signatures, and freshness before filing.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Security & Compliance Section */}
+      <section id="security" className="py-20 bg-slate-950 border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-14">
+            <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Bank-Grade Data Defense</span>
+            <h2 className="text-3xl font-extrabold text-white mt-2">Security & Compliance Built-In</h2>
+            <p className="text-xs text-slate-400 mt-2">Protecting sensitive tax records, legal retainers, and client financial data.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <Lock className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">256-Bit AES Encryption</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                All client document uploads are encrypted at rest using AES-256 and transmitted exclusively over enforced TLS 1.3 tunnels.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">SOC2 & HIPAA Compliant</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Infrastructure audited annually for SOC2 Type II compliance, satisfying strict IRS Pub 4557 & HIPAA document privacy rules.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center">
+                <FileCode className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">Audit Trails & Purge Controls</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Tamper-proof event logs record every file upload, download, and AI inspection with configurable automated document purge schedules.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Pricing Section */}
       <section id="pricing" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-12">
@@ -285,6 +396,140 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <p>© 2026 CollectDoc.ai Inc. All Rights Reserved. Bank-grade SOC2 & HIPAA Compliant Data Security.</p>
         </div>
       </footer>
+
+      {/* Info Modal: How It Works */}
+      {infoModal === 'how_it_works' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl relative space-y-5">
+            <button
+              onClick={() => setInfoModal(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
+              <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center font-bold">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white">How CollectDoc AI Automates Document Collection</h3>
+                <p className="text-xs text-slate-400">Step-by-step white-label workflow for accounting firms & legal advisors</p>
+              </div>
+            </div>
+
+            <div className="space-y-4 text-xs text-slate-300">
+              <div className="flex items-start gap-3 p-3 bg-slate-950 rounded-xl border border-slate-800">
+                <div className="w-6 h-6 rounded bg-orange-600 text-white font-bold flex items-center justify-center text-xs shrink-0">1</div>
+                <div>
+                  <h4 className="font-bold text-white text-sm">Create Intake Checklist</h4>
+                  <p className="text-slate-400 mt-0.5">Select a pre-made template or specify custom files (W-9s, Bank Statements, ID proofs) with required formats and due dates.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 bg-slate-950 rounded-xl border border-slate-800">
+                <div className="w-6 h-6 rounded bg-orange-600 text-white font-bold flex items-center justify-center text-xs shrink-0">2</div>
+                <div>
+                  <h4 className="font-bold text-white text-sm">Send Portal Link or PIN Code</h4>
+                  <p className="text-slate-400 mt-0.5">Clients receive a secure link or enter their 6-digit portal PIN. No account registration or app installation required for clients.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 bg-slate-950 rounded-xl border border-slate-800">
+                <div className="w-6 h-6 rounded bg-orange-600 text-white font-bold flex items-center justify-center text-xs shrink-0">3</div>
+                <div>
+                  <h4 className="font-bold text-white text-sm">Automated Multi-Channel Reminders</h4>
+                  <p className="text-slate-400 mt-0.5">If files aren't uploaded, CollectDoc sends polite automated nudges across Email, WhatsApp Business & SMS according to your custom schedule.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 bg-slate-950 rounded-xl border border-slate-800">
+                <div className="w-6 h-6 rounded bg-orange-600 text-white font-bold flex items-center justify-center text-xs shrink-0">4</div>
+                <div>
+                  <h4 className="font-bold text-white text-sm">AI OCR Inspection & Cloud Sync</h4>
+                  <p className="text-slate-400 mt-0.5">AI OCR scans uploaded files for valid dates, missing signatures, or blurriness. Verified files sync directly to Google Drive, Dropbox, or QuickBooks.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                onClick={() => { setInfoModal(null); onOpenAuth('register'); }}
+                className="px-5 py-2.5 bg-orange-600 hover:bg-orange-500 text-white font-bold rounded-xl text-xs cursor-pointer shadow-lg shadow-orange-600/20"
+              >
+                Start 7-Day Free Trial
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Info Modal: Security & Compliance */}
+      {infoModal === 'security' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl relative space-y-5">
+            <button
+              onClick={() => setInfoModal(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white">Bank-Grade Data Protection & Compliance</h3>
+                <p className="text-xs text-slate-400">Security architecture designed for professional CPA practices & law firms</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300">
+              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-emerald-400">
+                  <Lock className="w-4 h-4" />
+                  <span>256-Bit AES & TLS 1.3</span>
+                </div>
+                <p className="text-[11px] text-slate-400">End-to-end encryption in transit and at rest with cloud key rotation.</p>
+              </div>
+
+              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-sky-400">
+                  <Shield className="w-4 h-4" />
+                  <span>SOC 2 Type II Certified</span>
+                </div>
+                <p className="text-[11px] text-slate-400">Audited operational controls verifying data privacy and system availability.</p>
+              </div>
+
+              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-amber-400">
+                  <FileCheck className="w-4 h-4" />
+                  <span>HIPAA & IRS Pub 4557</span>
+                </div>
+                <p className="text-[11px] text-slate-400">Meets tax industry standards for safeguarding taxpayer digital information.</p>
+              </div>
+
+              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-orange-400">
+                  <Database className="w-4 h-4" />
+                  <span>Audit Logs & Purge Rules</span>
+                </div>
+                <p className="text-[11px] text-slate-400">Comprehensive access logging and automated data retention schedules.</p>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                onClick={() => setInfoModal(null)}
+                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs cursor-pointer"
+              >
+                Close Security Specs
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

@@ -46,10 +46,7 @@ export const NewRequestModal: React.FC<NewRequestModalProps> = ({ onClose, onSub
     return d.toISOString().split('T')[0];
   });
 
-  const [documentList, setDocumentList] = useState<Array<{ name: string; description: string; requiredFormat: string }>>([
-    { name: 'Signed W-9 Form (2024/2025)', description: 'IRS Form W-9 signed by manager', requiredFormat: 'PDF' },
-    { name: 'Q3 & Q4 Bank Statements', description: 'Official monthly PDF statements', requiredFormat: 'PDF' },
-  ]);
+  const [documentList, setDocumentList] = useState<Array<{ name: string; description: string; requiredFormat: string }>>([]);
 
   const [newDocName, setNewDocName] = useState('');
   const [newDocDesc, setNewDocDesc] = useState('');

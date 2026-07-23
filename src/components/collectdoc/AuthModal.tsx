@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, User, ShieldCheck, ArrowRight, Sparkles, Building2, KeyRound } from 'lucide-react';
+import { X, Lock, Mail, User, ShieldCheck, ArrowRight, Sparkles, Building2, KeyRound, CheckCircle2, RefreshCw } from 'lucide-react';
 import { UserAccount } from '../../types';
-import { registerFirmUser, loginFirmUser } from '../../lib/firebaseService';
+import { registerFirmUser, loginFirmUser, triggerVerificationEmail } from '../../lib/firebaseService';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -22,7 +22,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [portalPin, setPortalPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [createdAccountUser, setCreatedAccountUser] = useState<UserAccount | null>(null);
+  const [resentEmailStatus, setResentEmailStatus] = useState<string | null>(null);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,11 +51,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           password || 'password123',
           firmName || 'Apex Tax & Financial Advisory'
         );
-        // Show email verification confirmation state
-        setSuccessMsg(`✉️ A confirmation link has been sent to ${email}. Please verify your email to complete registration.`);
-        setTimeout(() => {
-          onSuccess(user);
-        }, 1800);
+        // Save created user and pause on verification step so user is in full control!
+        setCreatedAccountUser(user);
       } else {
         const user = await loginFirmUser(email, password);
         onSuccess(user);
@@ -64,6 +62,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setErrorMsg(err.message || 'Authentication failed. Please check credentials.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendEmail = async () => {
+    setResentEmailStatus('Sending...');
+    const ok = await triggerVerificationEmail();
+    if (ok) {
+      setResentEmailStatus('✅ Verification email sent! Check your inbox or spam folder.');
+    } else {
+      setResentEmailStatus('ℹ️ Firebase Auth verification requested. You can proceed to your workspace below.');
     }
   };
 
@@ -135,14 +143,54 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
 
-        {successMsg && (
-          <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold text-center leading-relaxed">
-            {successMsg}
-          </div>
-        )}
+        {createdAccountUser ? (
+          <div className="space-y-4 py-2">
+            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs space-y-2">
+              <div className="flex items-center gap-2 font-bold text-sm text-emerald-400">
+                <CheckCircle2 className="w-5 h-5" />
+                <span>Account Created Successfully!</span>
+              </div>
+              <p className="text-slate-300 leading-relaxed">
+                Welcome <strong className="text-white">{createdAccountUser.name}</strong> ({createdAccountUser.firmName}). A verification link request was sent to <span className="text-emerald-300 underline">{createdAccountUser.email}</span>.
+              </p>
+            </div>
 
-        {/* Auth Mode Toggle Pills */}
-        <div className="grid grid-cols-2 bg-slate-950 p-1 rounded-xl mb-5 text-xs font-semibold">
+            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400 leading-relaxed space-y-2">
+              <p className="font-semibold text-slate-300">💡 Email Delivery Notice:</p>
+              <p>
+                Live external email delivery via Firebase Auth requires custom SMTP configuration. You can resend the verification link or enter your clean workspace immediately below to start adding clients.
+              </p>
+              {resentEmailStatus && (
+                <div className="text-xs font-medium text-orange-400 pt-1">
+                  {resentEmailStatus}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <button
+                type="button"
+                onClick={handleResendEmail}
+                className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs flex items-center justify-center gap-2 border border-slate-700 transition-all cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-orange-400" />
+                <span>Resend Verification Email</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSuccess(createdAccountUser)}
+                className="w-full py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <span>Enter Workspace & Add Clients</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Auth Mode Toggle Pills */}
+            <div className="grid grid-cols-2 bg-slate-950 p-1 rounded-xl mb-5 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setMode('signin')}
@@ -284,6 +332,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
           </div>
         </div>
+        </>
+        )}
 
       </div>
     </div>

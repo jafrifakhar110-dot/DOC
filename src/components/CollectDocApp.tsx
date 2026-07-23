@@ -130,6 +130,10 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
   };
 
   const handleSendChaseNow = (intakeId: string, customMessage: string) => {
+    if (currentUser?.planTier === 'free_trial' && currentUser.trialDaysLeft <= 0) {
+      setShowSubscriptionModal(true);
+      return;
+    }
     setIntakes((prev) =>
       prev.map((i) => {
         if (i.id === intakeId) {
@@ -341,7 +345,13 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
       
       {/* Header Bar */}
       <CollectDocHeader
-        onOpenNewRequest={() => setShowNewRequestModal(true)}
+        onOpenNewRequest={() => {
+          if (currentUser.planTier === 'free_trial' && currentUser.trialDaysLeft <= 0) {
+            setShowSubscriptionModal(true);
+            return;
+          }
+          setShowNewRequestModal(true);
+        }}
         onOpenSettings={() => setShowSettingsModal(true)}
         onOpenSubscription={() => setShowSubscriptionModal(true)}
         onSignOut={() => setCurrentUser(null)}
@@ -350,6 +360,58 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
         totalOverdue={totalOverdue}
         totalPendingDocs={totalPendingDocs}
       />
+
+      {/* 7-Day Free Trial / Paywall Active Banner */}
+      {currentUser.planTier === 'free_trial' && (
+        <div
+          className={`px-4 py-2.5 text-xs font-semibold border-b transition-all ${
+            currentUser.trialDaysLeft > 0
+              ? 'bg-gradient-to-r from-orange-950/80 via-slate-900 to-amber-950/80 border-orange-500/30 text-orange-200'
+              : 'bg-red-950/90 border-red-500/50 text-red-200'
+          }`}
+        >
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-orange-400 shrink-0 animate-pulse" />
+              <span>
+                {currentUser.trialDaysLeft > 0 ? (
+                  <>
+                    <strong className="text-white">7-Day Free Trial Active</strong> — {currentUser.trialDaysLeft} days remaining. Full AI Document OCR Inspections & Multi-Channel Auto-Chaser included.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-red-400">Your 7-Day Free Trial Has Expired!</strong> Please upgrade your account to continue creating client requests & chasing missing documents.
+                  </>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => {
+                  // Toggle simulation for testing expired trial state easily
+                  const newDays = currentUser.trialDaysLeft > 0 ? 0 : 7;
+                  const updated = { ...currentUser, trialDaysLeft: newDays };
+                  setCurrentUser(updated);
+                  saveUserAccount(updated);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono border border-slate-700 transition-all cursor-pointer"
+                title="Toggle trial days between 7 and 0 to test trial expiration restrictions"
+              >
+                {currentUser.trialDaysLeft > 0 ? 'Simulate Expired' : 'Simulate 7 Days'}
+              </button>
+
+              <button
+                onClick={() => setShowSubscriptionModal(true)}
+                className="px-3.5 py-1 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold text-xs shadow-md shadow-orange-500/20 transition-all cursor-pointer flex items-center gap-1"
+              >
+                <span>{currentUser.trialDaysLeft > 0 ? 'Upgrade Plan' : 'Unlock Account'}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
 
       {/* Main Body */}
