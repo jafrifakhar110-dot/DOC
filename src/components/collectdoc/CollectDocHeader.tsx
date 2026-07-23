@@ -1,8 +1,9 @@
 import React from 'react';
-import { ShieldCheck, Plus, FileText, Clock, AlertTriangle } from 'lucide-react';
+import { ShieldCheck, Plus, FileText, Clock, AlertTriangle, Settings } from 'lucide-react';
 
 interface CollectDocHeaderProps {
   onOpenNewRequest: () => void;
+  onOpenSettings: () => void;
   totalActive: number;
   totalOverdue: number;
   totalPendingDocs: number;
@@ -10,6 +11,7 @@ interface CollectDocHeaderProps {
 
 export const CollectDocHeader: React.FC<CollectDocHeaderProps> = ({
   onOpenNewRequest,
+  onOpenSettings,
   totalActive,
   totalOverdue,
   totalPendingDocs,
@@ -60,6 +62,16 @@ export const CollectDocHeader: React.FC<CollectDocHeaderProps> = ({
         {/* Action Buttons */}
         <div className="flex items-center gap-2.5">
           <button
+            id="btn-open-settings"
+            onClick={onOpenSettings}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-all cursor-pointer"
+            title="Configure Auto-Chaser, Channels, Domain & Integrations"
+          >
+            <Settings className="w-4 h-4 text-orange-400" />
+            <span>Settings</span>
+          </button>
+
+          <button
             id="btn-new-client-intake"
             onClick={onOpenNewRequest}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 active:bg-orange-700 text-white text-xs font-bold transition-all shadow-lg shadow-orange-600/20 cursor-pointer"
@@ -73,3 +85,4 @@ export const CollectDocHeader: React.FC<CollectDocHeaderProps> = ({
     </header>
   );
 };
+

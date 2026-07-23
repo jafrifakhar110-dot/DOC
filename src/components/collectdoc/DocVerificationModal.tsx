@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, ShieldCheck, AlertTriangle, FileText, CheckCircle2, Sparkles, RefreshCw, Lock, Eye } from 'lucide-react';
+import { X, ShieldCheck, AlertTriangle, FileText, CheckCircle2, Sparkles, RefreshCw, Lock, Eye, Download } from 'lucide-react';
 import { ClientIntake, DocumentItem } from '../../types';
+import { DocPreviewModal } from './DocPreviewModal';
 
 interface DocVerificationModalProps {
   intake: ClientIntake;
@@ -16,6 +17,7 @@ export const DocVerificationModal: React.FC<DocVerificationModalProps> = ({
   onVerifyStatusChange,
 }) => {
   const [isScanning, setIsScanning] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [scannedResult, setScannedResult] = useState<{
     passed: boolean;
     issues: string[];
@@ -107,23 +109,33 @@ export const DocVerificationModal: React.FC<DocVerificationModalProps> = ({
               <p className="text-[11px] text-slate-400">Uploaded on {doc.uploadedAt || 'N/A'} • {doc.fileSize || '1.2 MB'}</p>
             </div>
 
-            <button
-              onClick={handleRunAiInspection}
-              disabled={isScanning}
-              className="px-4 py-2 rounded-xl bg-orange-600/20 hover:bg-orange-600/30 text-orange-400 border border-orange-500/30 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0"
-            >
-              {isScanning ? (
-                <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Scanning File OCR...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Run AI Inspection Scan</span>
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowPreview(true)}
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Eye className="w-3.5 h-3.5 text-orange-400" />
+                <span>Preview Document</span>
+              </button>
+
+              <button
+                onClick={handleRunAiInspection}
+                disabled={isScanning}
+                className="px-4 py-2 rounded-xl bg-orange-600/20 hover:bg-orange-600/30 text-orange-400 border border-orange-500/30 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0"
+              >
+                {isScanning ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Scanning OCR...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Run AI Inspection</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* AI Inspection Result Box */}
@@ -193,6 +205,15 @@ export const DocVerificationModal: React.FC<DocVerificationModalProps> = ({
         </div>
 
       </div>
+
+      {/* Preview Modal */}
+      {showPreview && (
+        <DocPreviewModal
+          intake={intake}
+          doc={doc}
+          onClose={() => setShowPreview(false)}
+        />
+      )}
     </div>
   );
 };

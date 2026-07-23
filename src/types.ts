@@ -102,6 +102,8 @@ export interface DocumentItem {
   fileSize?: string;
   aiVerificationNote?: string;
   requiredFormat?: string;
+  fileUrl?: string;
+  fileType?: string;
 }
 
 export interface ClientIntake {
@@ -122,3 +124,49 @@ export interface ClientIntake {
   };
   portalAccessKey: string;
 }
+
+export interface AppSettings {
+  // Auto-Chaser Engine Settings
+  autoChasingEnabled: boolean;
+  chaseFrequency: 'daily' | 'every_2_days' | 'every_3_days' | 'custom';
+  chaseFrequencyDays: number;
+  autoEscalation: boolean;
+  preferredSendTime: string;
+  skipWeekends: boolean;
+  stopChasingOnUpload: boolean;
+  maxRemindersCount: number;
+
+  // Custom Channels & Sender Info
+  senderEmail: string;
+  senderName: string;
+  smtpServer: string;
+  whatsappNumber: string;
+  whatsappApiKey: string;
+  smsSenderNumber: string;
+  emailSignature: string;
+
+  // Client Portal & Branding Settings
+  customDomain: string;
+  linkExpirationDays: number;
+  requirePortalPin: boolean;
+  portalPinCode: string;
+  firmName: string;
+  firmLogoUrl: string;
+  primaryThemeColor: string;
+
+  // AI Verification Guard Settings
+  aiInspectionEnabled: boolean;
+  autoFlagOldDocs: boolean;
+  maxDocAgeDays: number;
+  minOcrConfidence: number;
+  strictnessLevel: 'strict' | 'standard' | 'relaxed';
+  allowedFormats: string[];
+
+  // Integrations & Storage Sync
+  cloudSyncProvider: 'none' | 'google_drive' | 'dropbox' | 'onedrive';
+  cloudFolderRoute: string;
+  accountingSoftware: 'none' | 'quickbooks' | 'xero' | 'freshbooks';
+  webhookUrl: string;
+  slackNotificationWebhook: string;
+}
+

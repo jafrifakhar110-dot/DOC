@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { X, UploadCloud, CheckCircle2, AlertTriangle, FileText, Lock, ShieldCheck, RefreshCw, Sparkles, ArrowRight } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { X, UploadCloud, CheckCircle2, AlertTriangle, FileText, Lock, ShieldCheck, RefreshCw, Sparkles, Eye, Download, Trash2 } from 'lucide-react';
 import { ClientIntake, DocumentItem } from '../../types';
+import { DocPreviewModal } from './DocPreviewModal';
 
 interface ClientPortalViewProps {
   intake: ClientIntake;
@@ -13,31 +14,43 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
   const [uploadingDocId, setUploadingDocId] = useState<string | null>(null);
   const [aiAnalyzingDocId, setAiAnalyzingDocId] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
+  const [dragOverDocId, setDragOverDocId] = useState<string | null>(null);
 
-  // Simulate client dropping/selecting a file for a document requirement
-  const handleSimulateFileUpload = (docId: string, customFileName?: string) => {
+  const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+
+  // Process actual file object
+  const processFileUpload = (docId: string, file: File) => {
     setUploadingDocId(docId);
+
+    const fileUrl = URL.createObjectURL(file);
+    const formattedSize = file.size > 1024 * 1024
+      ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.round(file.size / 1024)} KB`;
 
     setTimeout(() => {
       setUploadingDocId(null);
       setAiAnalyzingDocId(docId);
 
-      // Simulate AI validation inspection after 1.5 seconds
+      // AI Inspection processing
       setTimeout(() => {
         setAiAnalyzingDocId(null);
 
+        const isFlaggedNotice = file.name.toLowerCase().includes('old') || file.name.toLowerCase().includes('sample');
+
         const updatedDocs = currentIntake.documents.map((doc) => {
           if (doc.id === docId) {
-            const fileName = customFileName || `${doc.name.replace(/[^a-zA-Z0-9]/g, '_')}_Uploaded.pdf`;
-            
-            // If it was flagged, re-uploading verifies it!
             return {
               ...doc,
-              status: 'verified' as const,
-              uploadedFileName: fileName,
+              status: isFlaggedNotice ? ('flagged' as const) : ('verified' as const),
+              uploadedFileName: file.name,
               uploadedAt: 'Just now',
-              fileSize: '1.4 MB',
-              aiVerificationNote: 'AI Guard Check Passed: Complete document structure, unencrypted PDF, valid signatures detected.',
+              fileSize: formattedSize,
+              fileUrl,
+              fileType: file.type || 'application/pdf',
+              aiVerificationNote: isFlaggedNotice
+                ? 'AI Guard Flag: Document date appears out of valid 90-day compliance window. Please verify.'
+                : 'AI Guard Inspection Passed: Unencrypted document format, complete structure, valid signatures detected.',
             };
           }
           return doc;
@@ -54,10 +67,105 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
 
         setCurrentIntake(updatedIntake);
         onUpdateIntake(updatedIntake);
-        setSuccessBanner('Document uploaded successfully & verified by AI Inspection!');
+        setSuccessBanner(
+          isFlaggedNotice
+            ? 'File uploaded! AI Guard flagged potential compliance issue for review.'
+            : 'File uploaded successfully & verified by AI Inspection!'
+        );
         setTimeout(() => setSuccessBanner(null), 4000);
-      }, 1500);
-    }, 1000);
+      }, 1200);
+    }, 800);
+  };
+
+  // Simulate file upload if no file selected
+  const handleSimulateFileUpload = (docId: string) => {
+    const doc = currentIntake.documents.find((d) => d.id === docId);
+    if (!doc) return;
+
+    setUploadingDocId(docId);
+
+    setTimeout(() => {
+      setUploadingDocId(null);
+      setAiAnalyzingDocId(docId);
+
+      setTimeout(() => {
+        setAiAnalyzingDocId(null);
+
+        const fileName = `${doc.name.replace(/[^a-zA-Z0-9]/g, '_')}_Signed.pdf`;
+        const updatedDocs = currentIntake.documents.map((d) => {
+          if (d.id === docId) {
+            return {
+              ...d,
+              status: 'verified' as const,
+              uploadedFileName: fileName,
+              uploadedAt: 'Just now',
+              fileSize: '1.4 MB',
+              aiVerificationNote: 'AI Guard Check Passed: Complete document structure, unencrypted PDF, valid signatures detected.',
+            };
+          }
+          return d;
+        });
+
+        const allVerified = updatedDocs.every((d) => d.status === 'verified');
+        const newStatus = allVerified ? 'completed' : 'in_progress';
+
+        const updatedIntake: ClientIntake = {
+          ...currentIntake,
+          status: newStatus,
+          documents: updatedDocs,
+        };
+
+        setCurrentIntake(updatedIntake);
+        onUpdateIntake(updatedIntake);
+        setSuccessBanner('Sample document uploaded & verified!');
+        setTimeout(() => setSuccessBanner(null), 4000);
+      }, 1200);
+    }, 800);
+  };
+
+  const handleDragOver = (e: React.DragEvent, docId: string) => {
+    e.preventDefault();
+    setDragOverDocId(docId);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOverDocId(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, docId: string) => {
+    e.preventDefault();
+    setDragOverDocId(null);
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      processFileUpload(docId, files[0]);
+    }
+  };
+
+  const handleRemoveFile = (docId: string) => {
+    const updatedDocs = currentIntake.documents.map((d) => {
+      if (d.id === docId) {
+        return {
+          ...d,
+          status: 'pending' as const,
+          uploadedFileName: undefined,
+          uploadedAt: undefined,
+          fileSize: undefined,
+          fileUrl: undefined,
+          aiVerificationNote: undefined,
+        };
+      }
+      return d;
+    });
+
+    const updatedIntake: ClientIntake = {
+      ...currentIntake,
+      status: 'in_progress',
+      documents: updatedDocs,
+    };
+
+    setCurrentIntake(updatedIntake);
+    onUpdateIntake(updatedIntake);
   };
 
   const verifiedCount = currentIntake.documents.filter((d) => d.status === 'verified').length;
@@ -71,7 +179,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
         <div className="bg-gradient-to-r from-orange-600 via-amber-600 to-amber-500 px-6 py-3 text-slate-950 flex items-center justify-between font-medium text-xs">
           <div className="flex items-center gap-2">
             <Lock className="w-4 h-4 text-slate-950 stroke-[2.5]" />
-            <span className="font-bold uppercase tracking-wider">Simulated Client Secure Link View</span>
+            <span className="font-bold uppercase tracking-wider">Simulated Client Secure Portal</span>
             <span className="text-slate-900 font-mono text-[11px] bg-white/20 px-2 py-0.5 rounded">
               collectdoc.ai/portal/{currentIntake.portalAccessKey}
             </span>
@@ -127,7 +235,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
             </div>
           )}
 
-          {/* Document Upload Items */}
+          {/* Document Upload Checklist */}
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
               <span>Required Documents Checklist</span>
@@ -138,12 +246,18 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
               {currentIntake.documents.map((doc) => {
                 const isUploading = uploadingDocId === doc.id;
                 const isAnalyzing = aiAnalyzingDocId === doc.id;
+                const isDragOver = dragOverDocId === doc.id;
 
                 return (
                   <div
                     key={doc.id}
+                    onDragOver={(e) => handleDragOver(e, doc.id)}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(e) => handleDrop(e, doc.id)}
                     className={`p-4 rounded-xl border transition-all ${
-                      doc.status === 'verified'
+                      isDragOver
+                        ? 'bg-orange-500/10 border-orange-500 ring-2 ring-orange-500/50'
+                        : doc.status === 'verified'
                         ? 'bg-slate-950/40 border-slate-800/80'
                         : doc.status === 'flagged'
                         ? 'bg-amber-500/5 border-amber-500/30'
@@ -153,7 +267,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       
                       {/* Left Doc Details */}
-                      <div className="space-y-1">
+                      <div className="space-y-1 flex-1">
                         <div className="flex items-center gap-2">
                           <h4 className="text-xs font-bold text-slate-100">{doc.name}</h4>
                           <span
@@ -201,35 +315,76 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
                         )}
                       </div>
 
-                      {/* Right Action / Upload Button */}
-                      <div className="shrink-0 sm:text-right">
+                      {/* Right Action Buttons */}
+                      <div className="shrink-0 flex items-center gap-2 sm:justify-end">
                         {isUploading ? (
                           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">
                             <RefreshCw className="w-3.5 h-3.5 animate-spin text-orange-400" />
-                            <span>Uploading File...</span>
+                            <span>Uploading...</span>
                           </div>
                         ) : isAnalyzing ? (
                           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-500/10 text-orange-400 border border-orange-500/30 text-xs font-semibold">
                             <Sparkles className="w-3.5 h-3.5 animate-spin" />
-                            <span>AI Guard Inspecting...</span>
+                            <span>AI Inspecting...</span>
                           </div>
-                        ) : doc.status === 'verified' ? (
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">
-                            <CheckCircle2 className="w-4 h-4" /> Verified
+                        ) : doc.uploadedFileName ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => setPreviewDoc(doc)}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer border border-slate-700"
+                              title="Preview Document"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-orange-400" />
+                              <span>Preview</span>
+                            </button>
+
+                            <label className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer border border-slate-700">
+                              <UploadCloud className="w-3.5 h-3.5 text-slate-300" />
+                              <span>Re-upload</span>
+                              <input
+                                type="file"
+                                ref={(el) => (fileInputRefs.current[doc.id] = el)}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) processFileUpload(doc.id, f);
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+
+                            <button
+                              onClick={() => handleRemoveFile(doc.id)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
+                              title="Delete Upload"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         ) : (
-                          <button
-                            id={`btn-portal-upload-${doc.id}`}
-                            onClick={() => handleSimulateFileUpload(doc.id)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-md ${
-                              doc.status === 'flagged'
-                                ? 'bg-amber-600 hover:bg-amber-500 text-slate-950'
-                                : 'bg-orange-600 hover:bg-orange-500 text-white shadow-orange-600/20'
-                            }`}
-                          >
-                            <UploadCloud className="w-4 h-4" />
-                            <span>{doc.status === 'flagged' ? 'Re-upload Corrected File' : 'Select File to Upload'}</span>
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <label className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 active:bg-orange-700 text-white text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-md shadow-orange-600/20">
+                              <UploadCloud className="w-4 h-4" />
+                              <span>Upload File</span>
+                              <input
+                                type="file"
+                                ref={(el) => (fileInputRefs.current[doc.id] = el)}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) processFileUpload(doc.id, f);
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSimulateFileUpload(doc.id)}
+                              className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition-all cursor-pointer border border-slate-700"
+                              title="Auto-generate a sample file for testing"
+                            >
+                              Sample
+                            </button>
+                          </div>
                         )}
                       </div>
 
@@ -247,13 +402,23 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({ intake, onCl
               onClick={onClose}
               className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl cursor-pointer"
             >
-              Return to CollectDoc AI Dashboard
+              Return to Dashboard
             </button>
           </div>
 
         </div>
 
       </div>
+
+      {/* Document Preview Modal */}
+      {previewDoc && (
+        <DocPreviewModal
+          intake={currentIntake}
+          doc={previewDoc}
+          onClose={() => setPreviewDoc(null)}
+          onReplaceFile={(docId, file) => processFileUpload(docId, file)}
+        />
+      )}
     </div>
   );
 };

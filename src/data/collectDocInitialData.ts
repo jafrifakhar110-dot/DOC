@@ -202,3 +202,49 @@ export const initialClientIntakes: ClientIntake[] = [
     ]
   }
 ];
+
+export const defaultAppSettings = {
+  // Auto-Chaser Engine Settings
+  autoChasingEnabled: true,
+  chaseFrequency: 'every_2_days' as const,
+  chaseFrequencyDays: 2,
+  autoEscalation: true, // Email -> WhatsApp -> SMS -> Voice Call
+  preferredSendTime: '09:00',
+  skipWeekends: true,
+  stopChasingOnUpload: true,
+  maxRemindersCount: 5,
+
+  // Custom Channels & Sender Info
+  senderEmail: 'reminders@collectdoc.ai',
+  senderName: 'CollectDoc Automated Reminders',
+  smtpServer: 'smtp.sendgrid.net (Port 587)',
+  whatsappNumber: '+1 (800) 555-0199',
+  whatsappApiKey: 'wa_live_sec_892314981273918273',
+  smsSenderNumber: '+1 (888) 392-1029',
+  emailSignature: 'Best regards,\nClient Intake Team\nPowered by CollectDoc AI',
+
+  // Client Portal & Branding Settings
+  customDomain: 'docs.yourfirm.com',
+  linkExpirationDays: 30,
+  requirePortalPin: false,
+  portalPinCode: '2026',
+  firmName: 'CollectDoc Advisory Services',
+  firmLogoUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=120&q=80',
+  primaryThemeColor: '#ea580c', // Orange-600
+
+  // AI Verification Guard Settings
+  aiInspectionEnabled: true,
+  autoFlagOldDocs: true,
+  maxDocAgeDays: 90,
+  minOcrConfidence: 90,
+  strictnessLevel: 'standard' as const,
+  allowedFormats: ['PDF', 'PNG', 'JPEG', 'XLSX', 'DOCX'],
+
+  // Integrations & Storage Sync
+  cloudSyncProvider: 'google_drive' as const,
+  cloudFolderRoute: 'Google Drive / Client Intakes / 2026',
+  accountingSoftware: 'quickbooks' as const,
+  webhookUrl: 'https://hooks.zapier.com/hooks/catch/91823/collectdoc/',
+  slackNotificationWebhook: 'https://hooks.slack.com/services/T00/B00/X00',
+};
+
