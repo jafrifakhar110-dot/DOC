@@ -22,6 +22,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [portalPin, setPortalPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +50,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           password || 'password123',
           firmName || 'Apex Tax & Financial Advisory'
         );
-        onSuccess(user);
+        // Show email verification confirmation state
+        setSuccessMsg(`✉️ A confirmation link has been sent to ${email}. Please verify your email to complete registration.`);
+        setTimeout(() => {
+          onSuccess(user);
+        }, 1800);
       } else {
         const user = await loginFirmUser(email, password);
         onSuccess(user);
@@ -123,6 +128,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {mode === 'client_pin' && 'Enter the 6-digit Portal Access PIN provided by your advisor'}
           </p>
         </div>
+
+        {errorMsg && (
+          <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-semibold text-center">
+            {errorMsg}
+          </div>
+        )}
+
+        {successMsg && (
+          <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold text-center leading-relaxed">
+            {successMsg}
+          </div>
+        )}
 
         {/* Auth Mode Toggle Pills */}
         <div className="grid grid-cols-2 bg-slate-950 p-1 rounded-xl mb-5 text-xs font-semibold">

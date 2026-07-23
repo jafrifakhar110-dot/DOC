@@ -43,7 +43,7 @@ interface CollectDocAppProps {
 export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
   const [intakes, setIntakes] = useState<ClientIntake[]>(initialClientIntakes);
   const [appSettings, setAppSettings] = useState<AppSettings>(defaultAppSettings);
-  const [currentUser, setCurrentUser] = useState<UserAccount | null>(defaultUserAccount);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'in_progress' | 'completed'>('all');
 
@@ -56,11 +56,9 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
       if (saved) setAppSettings(saved);
     });
 
-    // Subscribe to Firestore Intakes
+    // Subscribe to Firestore Intakes for this specific user
     const unsubscribe = subscribeToIntakes(currentUser.id, (realtimeIntakes) => {
-      if (realtimeIntakes && realtimeIntakes.length > 0) {
-        setIntakes(realtimeIntakes);
-      }
+      setIntakes(realtimeIntakes || []);
     });
 
     return () => {
@@ -119,14 +117,16 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
 
   // Handlers
   const handleAddNewIntake = (newIntake: ClientIntake) => {
-    setIntakes((prev) => [newIntake, ...prev]);
+    const intakeWithUser = { ...newIntake, userId: currentUser?.id };
+    setIntakes((prev) => [intakeWithUser, ...prev]);
     setShowNewRequestModal(false);
-    saveIntakeToFirestore(newIntake);
+    saveIntakeToFirestore(intakeWithUser, currentUser?.id);
   };
 
   const handleUpdateIntake = (updatedIntake: ClientIntake) => {
-    setIntakes((prev) => prev.map((i) => (i.id === updatedIntake.id ? updatedIntake : i)));
-    saveIntakeToFirestore(updatedIntake);
+    const intakeWithUser = { ...updatedIntake, userId: currentUser?.id };
+    setIntakes((prev) => prev.map((i) => (i.id === updatedIntake.id ? intakeWithUser : i)));
+    saveIntakeToFirestore(intakeWithUser, currentUser?.id);
   };
 
   const handleSendChaseNow = (intakeId: string, customMessage: string) => {
@@ -646,6 +646,25 @@ export const CollectDocApp: React.FC<CollectDocAppProps> = () => {
                 </div>
               );
             })
+          ) : intakes.length === 0 ? (
+            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-12 text-center text-slate-400 space-y-4 my-4 shadow-xl">
+              <div className="w-16 h-16 rounded-2xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center mx-auto shadow-lg shadow-orange-500/5">
+                <FileText className="w-8 h-8" />
+              </div>
+              <div className="max-w-md mx-auto space-y-1.5">
+                <h3 className="text-lg font-bold text-slate-100">Welcome to CollectDoc AI!</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Your client document intake dashboard is completely fresh. Start collecting and auto-chasing client documents by creating your first client intake request.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowNewRequestModal(true)}
+                className="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold rounded-xl cursor-pointer shadow-lg shadow-orange-500/20 flex items-center gap-2 mx-auto transition-all transform hover:scale-[1.02]"
+              >
+                <Plus className="w-4 h-4" />
+                <span>+ Create Your First Client Request</span>
+              </button>
+            </div>
           ) : (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-400 space-y-3">
               <FileText className="w-10 h-10 text-slate-500 mx-auto" />

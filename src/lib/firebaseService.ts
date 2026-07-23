@@ -7,6 +7,7 @@ import {
   updateDoc,
   onSnapshot,
   query,
+  where,
   orderBy,
 } from 'firebase/firestore';
 import {
@@ -56,7 +57,7 @@ export async function registerFirmUser(
       firmName,
       planTier: 'professional',
       trialDaysLeft: 14,
-      docScansUsed: 12,
+      docScansUsed: 0,
       docScansLimit: 500,
     };
     await saveUserAccount(fallbackUser);
@@ -103,11 +104,7 @@ export async function signOutUser(): Promise<void> {
 
 export async function initializeDefaultUserData(userId: string): Promise<void> {
   try {
-    // Seed initial intakes for this firm
-    for (const intake of initialClientIntakes) {
-      await setDoc(doc(db, 'intakes', intake.id), { ...intake, userId });
-    }
-    // Seed default settings
+    // Seed default settings for the firm user (New registered users start with a clean blank slate for client intakes)
     await setDoc(doc(db, 'settings', userId), { ...defaultAppSettings, userId });
   } catch (err) {
     console.error('Error seeding initial user data:', err);
@@ -119,31 +116,49 @@ export function subscribeToIntakes(
   onUpdate: (intakes: ClientIntake[]) => void
 ) {
   try {
-    const intakesCol = collection(db, 'intakes');
-    return onSnapshot(intakesCol, (snapshot) => {
-      if (snapshot.empty) {
-        onUpdate(initialClientIntakes);
-        return;
+    const q = query(collection(db, 'intakes'), where('userId', '==', userId));
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        if (snapshot.empty) {
+          // For demo user, fallback to initial sample intakes; for real registered users, start with empty list
+          if (userId === 'user-demo-firm' || userId === 'user-demo-001') {
+            onUpdate(initialClientIntakes);
+          } else {
+            onUpdate([]);
+          }
+          return;
+        }
+        const list: ClientIntake[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push(docSnap.data() as ClientIntake);
+        });
+        onUpdate(list);
+      },
+      (error) => {
+        console.warn('Firestore subscription error, using fallback:', error);
+        if (userId === 'user-demo-firm' || userId === 'user-demo-001') {
+          onUpdate(initialClientIntakes);
+        } else {
+          onUpdate([]);
+        }
       }
-      const list: ClientIntake[] = [];
-      snapshot.forEach((docSnap) => {
-        list.push(docSnap.data() as ClientIntake);
-      });
-      onUpdate(list);
-    }, (error) => {
-      console.warn('Firestore subscription error, using local state:', error);
-      onUpdate(initialClientIntakes);
-    });
+    );
   } catch (e) {
     console.warn('Firestore not reachable:', e);
-    onUpdate(initialClientIntakes);
+    if (userId === 'user-demo-firm' || userId === 'user-demo-001') {
+      onUpdate(initialClientIntakes);
+    } else {
+      onUpdate([]);
+    }
     return () => {};
   }
 }
 
-export async function saveIntakeToFirestore(intake: ClientIntake): Promise<void> {
+export async function saveIntakeToFirestore(intake: ClientIntake, userId?: string): Promise<void> {
   try {
-    await setDoc(doc(db, 'intakes', intake.id), intake, { merge: true });
+    const dataToSave = userId ? { ...intake, userId } : intake;
+    await setDoc(doc(db, 'intakes', intake.id), dataToSave, { merge: true });
   } catch (err) {
     console.error('Failed to save intake to Firestore:', err);
   }

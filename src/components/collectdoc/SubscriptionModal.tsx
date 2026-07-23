@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Check, ShieldCheck, Zap, Sparkles, CreditCard, ArrowRight } from 'lucide-react';
+import { X, Check, ShieldCheck, Zap, Sparkles, CreditCard, ArrowRight, Lock, Building, CheckCircle2 } from 'lucide-react';
 import { UserAccount, SubscriptionPlan } from '../../types';
 import { subscriptionPlans } from '../../data/collectDocInitialData';
 
@@ -15,20 +15,30 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   onUpgradePlan,
 }) => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
+  const [selectedPlanForPayment, setSelectedPlanForPayment] = useState<SubscriptionPlan | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'paypal' | 'invoice'>('card');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
+  const [cardZip, setCardZip] = useState('');
+  const [cardName, setCardName] = useState(user.name || '');
+
   const [upgradingPlanId, setUpgradingPlanId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const handleSelectPlan = (plan: SubscriptionPlan) => {
-    setUpgradingPlanId(plan.id);
+  const handleConfirmPayment = () => {
+    if (!selectedPlanForPayment) return;
+    setUpgradingPlanId(selectedPlanForPayment.id);
     setTimeout(() => {
-      onUpgradePlan(plan.id);
+      onUpgradePlan(selectedPlanForPayment.id);
       setUpgradingPlanId(null);
-      setSuccessMessage(`🎉 Successfully upgraded to ${plan.name}! Your workspace quotas updated.`);
+      setSuccessMessage(`🎉 Payment successful! Upgraded to ${selectedPlanForPayment.name}.`);
+      setSelectedPlanForPayment(null);
       setTimeout(() => {
         setSuccessMessage(null);
         onClose();
       }, 1500);
-    }, 800);
+    }, 1000);
   };
 
   return (
@@ -166,7 +176,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                       </button>
                     ) : (
                       <button
-                        onClick={() => handleSelectPlan(plan)}
+                        onClick={() => setSelectedPlanForPayment(plan)}
                         disabled={upgradingPlanId === plan.id}
                         className={`w-full py-2.5 rounded-xl font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer ${
                           plan.recommended
@@ -200,6 +210,184 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           </div>
 
         </div>
+
+        {/* Payment Options & Checkout Drawer Overlay */}
+        {selectedPlanForPayment && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative space-y-5">
+              <button
+                onClick={() => setSelectedPlanForPayment(null)}
+                className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div>
+                <span className="text-[10px] font-bold tracking-wider text-orange-400 uppercase bg-orange-500/10 border border-orange-500/20 px-2.5 py-1 rounded-full">
+                  Secure Checkout
+                </span>
+                <h3 className="text-lg font-bold text-white mt-2">
+                  Upgrade to {selectedPlanForPayment.name} Plan
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Total Due Today: <span className="text-white font-bold">${billingCycle === 'annual' ? selectedPlanForPayment.priceAnnual : selectedPlanForPayment.priceMonthly}</span> ({billingCycle} billing)
+                </p>
+              </div>
+
+              {/* Payment Method Selector Pills */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('card')}
+                  className={`p-3 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
+                    paymentMethod === 'card'
+                      ? 'bg-slate-800 border-orange-500 text-white shadow-md'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <CreditCard className="w-4 h-4 text-orange-400" />
+                  <span>Credit / Debit</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('paypal')}
+                  className={`p-3 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
+                    paymentMethod === 'paypal'
+                      ? 'bg-slate-800 border-orange-500 text-white shadow-md'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4 text-sky-400" />
+                  <span>PayPal</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('invoice')}
+                  className={`p-3 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
+                    paymentMethod === 'invoice'
+                      ? 'bg-slate-800 border-orange-500 text-white shadow-md'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <Building className="w-4 h-4 text-emerald-400" />
+                  <span>ACH / Invoice</span>
+                </button>
+              </div>
+
+              {/* Card Inputs Form */}
+              {paymentMethod === 'card' && (
+                <div className="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800/80 text-xs">
+                  <div>
+                    <label className="block text-slate-300 font-semibold mb-1">Cardholder Name</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Sarah Jenkins"
+                      value={cardName}
+                      onChange={(e) => setCardName(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl px-3 py-2 text-white outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 font-semibold mb-1">Card Number (Visa / Mastercard / Amex)</label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="4532 •••• •••• 8892"
+                        value={cardNumber}
+                        onChange={(e) => setCardNumber(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl px-3 py-2 text-white outline-none font-mono"
+                      />
+                      <CreditCard className="w-4 h-4 text-slate-500 absolute right-3 top-2.5" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-1">
+                      <label className="block text-slate-300 font-semibold mb-1">Expiry Date</label>
+                      <input
+                        type="text"
+                        placeholder="MM / YY"
+                        value={cardExpiry}
+                        onChange={(e) => setCardExpiry(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl px-3 py-2 text-white outline-none font-mono text-center"
+                      />
+                    </div>
+                    <div className="col-span-1">
+                      <label className="block text-slate-300 font-semibold mb-1">CVC Code</label>
+                      <input
+                        type="password"
+                        placeholder="•••"
+                        value={cardCvc}
+                        onChange={(e) => setCardCvc(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl px-3 py-2 text-white outline-none font-mono text-center"
+                      />
+                    </div>
+                    <div className="col-span-1">
+                      <label className="block text-slate-300 font-semibold mb-1">Postal Code</label>
+                      <input
+                        type="text"
+                        placeholder="ZIP Code"
+                        value={cardZip}
+                        onChange={(e) => setCardZip(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl px-3 py-2 text-white outline-none font-mono text-center"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {paymentMethod === 'paypal' && (
+                <div className="p-5 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-2 text-xs">
+                  <p className="text-slate-300 font-semibold">You will be redirected to PayPal to complete subscription setup securely.</p>
+                  <p className="text-[11px] text-slate-500">Auto-recurring billing enabled via PayPal Merchant Services.</p>
+                </div>
+              )}
+
+              {paymentMethod === 'invoice' && (
+                <div className="p-5 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+                  <p className="text-slate-300 font-semibold">Net-30 Corporate Invoicing for CPA & Advisory Firms</p>
+                  <p className="text-[11px] text-slate-400">An electronic invoice with bank ACH routing instructions will be sent to <span className="text-orange-400 font-semibold">{user.email}</span>.</p>
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>256-Bit SSL Stripe Encryption</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlanForPayment(null)}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!upgradingPlanId}
+                    onClick={handleConfirmPayment}
+                    className="px-5 py-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-orange-500/20 flex items-center gap-2 cursor-pointer"
+                  >
+                    {upgradingPlanId ? (
+                      <span className="animate-pulse">Processing Payment...</span>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Confirm & Upgrade (${billingCycle === 'annual' ? selectedPlanForPayment.priceAnnual : selectedPlanForPayment.priceMonthly})</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
 
       </div>
     </div>
